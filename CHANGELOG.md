@@ -2,11 +2,16 @@
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-02
+
 ### Added
 
+- **Copy as Markdown on replies.** Each Hermes reply keeps a single Copy button. Clicking it opens a short menu: **Copy as text** pastes the reply as formatted text, so headings, bold, lists and code fences turn into rich text or plain words; **Copy as Markdown** puts the reply's Markdown source on the clipboard exactly as Hermes wrote it, for Markdown editors, notes apps and chats that read Markdown. Your own messages keep the single Copy, which already copies what you typed. The button stays off while a reply is still streaming.
 - **A guide to using the extension safely, and a trap page in the tests.** [guides/security.md](./guides/security.md) says plainly what an agent in your browser can and cannot do, what the extension guards against, what it cannot, and a setup that keeps a mistake small; the README and the plugin's install guide point to it before Hermes Control. `npm run test:e2e:trap` reads a page full of hidden instructions in a real headless Chromium with the extension's own page reader and fails if any of them would reach the model.
 
 ### Changed
+
+- **The Hermes plugin reads the running tool call's id from `approval.context` first.** Hermes moved its approval context from `tools.approval_context` to `approval.context` and keeps the old name only as a compatibility shim. The plugin now asks for the current name and falls back to the old one on Hermes 0.23.5 and earlier, so cancelling a running Hermes Control action keeps working if the shim is removed.
 
 - **Hermes Control now asks before any action that may change the page.** Click, type, fill, select, navigate, and opening or grouping tabs pause for **Approve once**, not only when the control’s English label matches a short list of verbs such as Delete or Pay. An unnamed control, a non-English label (*Weiter*, *Continuar*), or a plain *Continue* / *Save* / *Allow* asks first. Reads (snapshot, screenshot, scroll, hover, tab list, back) stay free. Password, payment and one-time-code fields, restricted URLs, and privileged actions stay blocked or paused as before. A click that already matched the consequential-verb list still uses that reason. The approval card names the action and the control (or a redacted destination URL), in every language; typed values stay off the card. Each action is approved once; there is no remembered grant for a tab or site.
 
@@ -23,6 +28,8 @@
 - **The Hermes plugin uses only public Hermes APIs for profiles.** It no longer adds its own `/p/<profile>/api/plugins/...` routes or moves them ahead of Hermes' profile catch-all in the API server's route table, and it no longer reads Hermes' plugin manager, the API server's request-profile variable or runs plugin discovery from a request. Each profile's `register()` binds its routes to that profile (`ctx.profile_name`). On a gateway that serves several profiles at one address, Hermes Control for a named profile needs Hermes to serve that profile's own plugin routes (NousResearch/hermes-agent#147703); until then use the default profile for Hermes Control there. A named profile on its own gateway address is unaffected. A guard test keeps those internals out of the plugin.
 
 - **Cloud and remote-dashboard setup help describe per-connection page-context consent.** Settings no longer calls Hermes Cloud or a keyless remote dashboard Chat-only: the help says page context stays off until you approve **Share page context with this connection** for that exact account or connection. Both messages are now translated in all 21 languages.
+
+- **The Hermes plugin reads `profile.yaml` through the published `hermes_yaml.safe_load`.** It imported the whole `hermes_yaml` module, which `hermes plugins validate` lists as a private core import; Hermes publishes only `hermes_yaml:safe_load` and `hermes_yaml:safe_dump` to plugins. The validator's private-import list drops from 8 entries to 7 on Hermes 0.23.5 and on `main`. Bot titles, shapes, colors and pictures in the profile roster are unchanged.
 
 ### Fixed
 
@@ -43,6 +50,7 @@
 
 - **Cloud and ticketed-dashboard docs match per-connection page-context consent.** `README.md`, `guides/connection-guide.md`, `DATA-FLOW.md`, `PRIVACY.md`, and `companion-plugin/README.md` no longer describe Hermes Cloud or keyless remote dashboards as strictly Chat-only: automatic page context starts off (fail closed) until you approve **Share page context with this connection** for that exact verified origin, account, profile, controller, and transport, explicit user-chosen attachments still send over the dashboard socket, and Hermes Control there needs gateway support for `browser.controller.register` over the socket rather than the plugin's HTTP routes. The docs also note that profiles can still load through `profiles.list` over the dashboard socket and that an enabled plugin's hooks still receive dashboard turns.
 - **Setup that matches current Hermes.** The README Quick start now runs in the order it has to happen. First give Hermes an `API_SERVER_KEY`: Hermes turns the API server on from the key and refuses one shorter than 16 characters, even on loopback. Then install the extension, connect with Manual setup, and add the plugin last. It says plainly that the one-click **Connect to Hermes** pairing needs routes stock Hermes does not ship. [guides/connection-guide.md](guides/connection-guide.md) has exact steps for each place Hermes runs: this computer, WSL2, Docker, a VPS over Tailscale or an SSH tunnel, another computer on the LAN, an HTTPS reverse proxy (with the streaming settings), named profiles, Hermes Cloud and a dashboard-only Hermes. [guides/troubleshooting.md](guides/troubleshooting.md#cannot-connect) maps each connection message to its fix. New [guides/agent-setup.md](guides/agent-setup.md) gives an AI agent pointed at this repository the steps to set the extension up for a person, including which ones only the person can do. The plugin docs offer `hermes plugins install hermes-browser-extension` from the Hermes plugin catalog, and the Windows helpers are documented.
+- **Troubleshooting no longer says named-bot plugin routes work under `/p/<bot>/`.** `guides/troubleshooting.md` said the plugin's status and Hermes Control routes are on `/p/<bot>/api/plugins/...` as well as the plain paths on a gateway that serves several bots. The plugin adds plain paths only, and Hermes answers those `/p/<bot>/` requests 404 until it serves a profile's own plugin routes (NousResearch/hermes-agent#147703). The section now matches `companion-plugin/README.md`: use the default bot for Hermes Control on a shared address, or give the named bot its own address.
 
 ## [0.4.1] - 2026-11-12
 
